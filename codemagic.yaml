@@ -1,0 +1,71 @@
+workflows:
+
+  android-debug:
+    name: Mi Banca POS — Android Debug
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      vars:
+        PACKAGE_NAME: "com.bancarpro.app"
+      node: 18.20.4
+      java: 17
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+        - ~/.npm
+        - $CM_BUILD_DIR/node_modules
+    scripts:
+      - name: Install npm dependencies (Capacitor)
+        script: |
+          set -e
+          npm install
+      - name: Capacitor sync (copies www/ + plugins into android/)
+        script: |
+          set -e
+          npx cap sync android
+      - name: Make gradlew executable
+        script: chmod +x android/gradlew
+      - name: Build Android debug APK
+        script: |
+          set -e
+          cd android
+          ./gradlew clean :app:assembleDebug --stacktrace --no-daemon
+    artifacts:
+      - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/**/mapping.txt
+      - android/app/build/reports/**/*
+
+  android-release-unsigned:
+    name: Mi Banca POS — Android Release (Unsigned)
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      vars:
+        PACKAGE_NAME: "com.bancarpro.app"
+      node: 18.20.4
+      java: 17
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+        - ~/.npm
+        - $CM_BUILD_DIR/node_modules
+    scripts:
+      - name: Install npm dependencies (Capacitor)
+        script: |
+          set -e
+          npm install
+      - name: Capacitor sync
+        script: |
+          set -e
+          npx cap sync android
+      - name: Make gradlew executable
+        script: chmod +x android/gradlew
+      - name: Build Android release APK (unsigned)
+        script: |
+          set -e
+          cd android
+          ./gradlew clean :app:assembleRelease --stacktrace --no-daemon
+    artifacts:
+      - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/**/*.aab
+      - android/app/build/reports/**/*

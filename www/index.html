@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1628">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mi Banca — Punto de Venta</title>
+<style>
+  :root{
+    --bg:#0a1628; --bg2:#0f1f3d; --bg3:#162647;
+    --card:#1a2e55; --border:#243d6e;
+    --gold:#f5c842; --gold2:#e0a800;
+    --green:#00c48c; --red:#ff4d6d; --blue:#3d8bff; --purple:#a074ff;
+    --text:#e8edf5; --text2:#8fa3c0; --text3:#4d6a94;
+    --radius:12px; --radius-sm:8px;
+    --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+  /* PIN screen */
+  #pin-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:linear-gradient(160deg,#0a1628 0%,#0d2247 60%,#0a1628 100%)}
+  .brand-logo{text-align:center;margin-bottom:36px}
+  .brand-logo .ico{font-size:60px;margin-bottom:6px}
+  .brand-logo h1{font-size:30px;font-weight:800;color:var(--gold);letter-spacing:-.5px}
+  .brand-logo p{color:var(--text2);font-size:13px;margin-top:4px}
+  .pin-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px 22px;width:100%;max-width:340px}
+  .pin-card h2{font-size:17px;font-weight:700;margin-bottom:6px;text-align:center}
+  .pin-card .sub{font-size:12px;color:var(--text2);text-align:center;margin-bottom:18px}
+  .pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:22px}
+  .pin-dots .d{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);background:transparent;transition:all .15s}
+  .pin-dots .d.on{background:var(--gold);border-color:var(--gold)}
+  .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pin-key{background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:22px;font-weight:700;padding:14px 0;border-radius:12px;cursor:pointer;transition:all .12s;font-family:var(--font)}
+  .pin-key:active{background:var(--bg3);transform:scale(.96)}
+  .pin-key.action{color:var(--gold);font-size:14px;font-weight:800}
+  .pin-hint{font-size:11px;color:var(--text3);margin-top:14px;text-align:center;line-height:1.5}
+
+  /* buttons */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 14px;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;font-family:var(--font)}
+  .btn:active{transform:scale(.98)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0a1628}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-red{background:var(--red);color:#fff}
+  .btn-blue{background:var(--blue);color:#fff}
+  .btn-purple{background:var(--purple);color:#fff}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text2)}
+  .btn-sm{padding:9px 14px;font-size:12px;width:auto}
+
+  .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:100px;font-size:10.5px;font-weight:700}
+  .badge-gold{background:rgba(245,200,66,.15);color:var(--gold)}
+  .badge-green{background:rgba(0,196,140,.15);color:var(--green)}
+  .badge-red{background:rgba(255,77,109,.15);color:var(--red)}
+  .badge-blue{background:rgba(61,139,255,.15);color:var(--blue)}
+  .badge-purple{background:rgba(160,116,255,.15);color:var(--purple)}
+
+  /* App shell */
+  #app{display:none;flex-direction:column;min-height:100vh}
+  .topbar{position:sticky;top:0;z-index:100;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;height:54px;gap:12px}
+  .topbar .logo{font-size:16px;font-weight:800;color:var(--gold);flex:1;display:flex;align-items:center;gap:8px}
+  .topbar .logo .emoji{font-size:20px}
+  .topbar .status{font-size:11px;color:var(--text2);text-align:right}
+  .topbar .status b{color:var(--green)}
+
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:var(--bg2);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 4px 7px;cursor:pointer;color:var(--text3);transition:color .15s;border:none;background:none;gap:2px}
+  .nav-btn.active{color:var(--gold)}
+  .nav-btn svg{width:21px;height:21px}
+  .nav-btn span{font-size:10px;font-weight:600}
+
+  .content{flex:1;padding:14px;padding-bottom:78px;overflow-y:auto}
+  .screen{display:none}
+  .screen.active{display:block}
+
+  .sec-title{font-size:19px;font-weight:800;margin-bottom:14px}
+  .sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:11px}
+  .card-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+
+  .form-group{margin-bottom:12px}
+  .form-group label{display:block;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+  .form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;padding:11px 12px;outline:none;transition:border .15s;font-family:var(--font)}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--gold)}
+  .form-group textarea{resize:vertical;min-height:70px}
+  .input-row{display:flex;gap:8px}
+  .input-row>*{flex:1}
+
+  .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 13px}
+  .stat-card .label{font-size:10.5px;color:var(--text2);font-weight:600;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+  .stat-card .value{font-size:20px;font-weight:800}
+  .stat-card .value.gold{color:var(--gold)}
+  .stat-card .value.green{color:var(--green)}
+  .stat-card .value.red{color:var(--red)}
+  .stat-card .value.blue{color:var(--blue)}
+  .stat-card .value.purple{color:var(--purple)}
+  .stat-card .sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{padding:9px 10px;text-align:left;color:var(--text2);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg2)}
+  td{padding:10px;border-bottom:1px solid rgba(36,61,110,.4);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .empty-row{text-align:center;color:var(--text3);padding:22px 12px !important;font-size:12.5px}
+
+  .tabs{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px;gap:3px;margin-bottom:14px;overflow-x:auto}
+  .tab{flex:1;padding:9px 8px;border:none;background:transparent;color:var(--text2);font-size:11.5px;font-weight:700;border-radius:6px;cursor:pointer;transition:all .15s;white-space:nowrap;font-family:var(--font)}
+  .tab.active{background:var(--card);color:var(--gold);border:1px solid var(--border)}
+
+  .chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{padding:6px 12px;border-radius:100px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid var(--border);color:var(--text2);background:var(--bg2);transition:all .15s}
+  .chip.selected{border-color:var(--gold);color:var(--gold);background:rgba(245,200,66,.1)}
+  .lot-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:100px;border:1.5px solid var(--border);cursor:pointer;transition:all .15s;font-size:12px;font-weight:700;background:var(--bg2);color:var(--text2)}
+  .lot-chip.sel{border-color:var(--gold);background:rgba(245,200,66,.1);color:var(--gold)}
+  .lot-chip .dot{width:8px;height:8px;border-radius:50%}
+
+  .switch-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(36,61,110,.4);gap:12px}
+  .switch-row:last-child{border-bottom:none}
+  .switch-row .lbl{flex:1}
+  .switch-row .lbl .t{font-weight:600;font-size:13.5px}
+  .switch-row .lbl .s{font-size:11px;color:var(--text2);margin-top:2px}
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--bg3);border-radius:100px;cursor:pointer;transition:.15s}
+  .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+  input:checked + .slider{background:var(--green)}
+  input:checked + .slider:before{transform:translateX(20px)}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;align-items:flex-end;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:520px;padding:22px 18px 30px;animation:sup .22s ease;max-height:92vh;overflow-y:auto}
+  @keyframes sup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px}
+  .modal h3{font-size:16px;font-weight:800;margin-bottom:14px}
+
+  #toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(15px);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 18px;font-size:13.5px;font-weight:600;z-index:300;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.success{border-color:var(--green);color:var(--green)}
+  #toast.error{border-color:var(--red);color:var(--red)}
+  #toast.info{border-color:var(--blue);color:var(--blue)}
+
+  .divider{height:1px;background:var(--border);margin:11px 0}
+  .alert{padding:11px 13px;border-radius:var(--radius-sm);font-size:12.5px;margin-bottom:11px;line-height:1.5}
+  .alert-info{background:rgba(61,139,255,.1);border:1px solid rgba(61,139,255,.3);color:var(--blue)}
+  .alert-warn{background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.3);color:var(--gold)}
+  .alert-green{background:rgba(0,196,140,.1);border:1px solid rgba(0,196,140,.3);color:var(--green)}
+  .alert-red{background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);color:var(--red)}
+
+  /* number pad grande */
+  .num-display{background:var(--bg);border:2px solid var(--gold);border-radius:var(--radius);padding:14px 18px;margin-bottom:11px;text-align:center}
+  .num-display input{width:100%;background:transparent;border:none;outline:none;font-size:38px;font-weight:900;color:var(--gold);letter-spacing:5px;text-align:center;font-family:var(--font)}
+  .num-display input::placeholder{color:var(--text3)}
+  .num-display .tp{font-size:11px;color:var(--text2);font-weight:600;margin-top:3px}
+
+  /* ticket lines */
+  .ticket{background:var(--bg);border:1.5px dashed var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px}
+  .ticket-lines{display:flex;flex-direction:column;gap:5px}
+  .ticket-line{display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:var(--bg2);border-radius:6px;font-size:12.5px}
+  .ticket-total{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-weight:800;font-size:15px}
+
+  /* Ticket impreso (visual) */
+  .print-ticket{background:#fff;color:#111;border-radius:var(--radius);padding:14px 16px;font-family:'Courier New',monospace;font-size:12px;line-height:1.55}
+  .print-ticket .pt-center{text-align:center}
+  .print-ticket .pt-title{font-size:15px;font-weight:bold}
+  .print-ticket .pt-line{border-top:1px dashed #aaa;margin:7px 0}
+  .print-ticket .pt-row{display:flex;justify-content:space-between}
+
+  /* small row actions */
+  .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .row-actions .btn-sm{padding:6px 10px;font-size:11px}
+
+  /* winner highlight */
+  .win-row{background:rgba(0,196,140,.09) !important}
+  .lose-row{opacity:.65}
+
+  /* pill status */
+  .pill{padding:2px 8px;border-radius:100px;font-size:10.5px;font-weight:700;display:inline-block}
+
+  /* PRINT A4 */
+  @page{size:A4;margin:14mm}
+  #print-area{display:none}
+  @media print{
+    html,body{background:#fff !important;color:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body *{visibility:hidden !important}
+    #print-area,#print-area *{visibility:visible !important}
+    #print-area{display:block !important;position:absolute;left:0;top:0;width:100%;padding:0;color:#000;background:#fff}
+    #print-area .pa-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:6mm;margin-bottom:6mm}
+    #print-area .pa-header h1{font-size:18pt;margin:0}
+    #print-area .pa-header .meta{font-size:9pt;color:#444;text-align:right}
+    #print-area h2{font-size:13pt;margin:4mm 0 2mm}
+    #print-area table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:2mm;page-break-inside:auto}
+    #print-area table th,#print-area table td{border:1px solid #888;padding:2mm 2.5mm;text-align:left;color:#000}
+    #print-area table th{background:#eee !important;font-size:8.5pt;text-transform:uppercase}
+    #print-area tr{page-break-inside:avoid}
+    #print-area .pa-totals{margin-top:5mm;display:flex;gap:8mm;flex-wrap:wrap}
+    #print-area .pa-totals .box{border:1px solid #444;padding:3mm 5mm;min-width:42mm}
+    #print-area .pa-totals .box .l{font-size:8pt;color:#555;text-transform:uppercase}
+    #print-area .pa-totals .box .v{font-size:14pt;font-weight:bold;margin-top:1mm}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ PIN LOGIN ═══════════════ -->
+<div id="pin-screen">
+  <div class="brand-logo">
+    <div class="ico" id="brand-emoji-preview">🎰</div>
+    <h1 id="brand-name-preview">Mi Banca</h1>
+    <p id="brand-subtitle-preview">Punto de Venta Local</p>
+  </div>
+  <div class="pin-card">
+    <h2>Ingresa tu PIN</h2>
+    <div class="sub" id="pin-msg">PIN por defecto: <b>1234</b></div>
+    <div class="pin-dots" id="pin-dots">
+      <div class="d"></div><div class="d"></div><div class="d"></div><div class="d"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pinPress('1')">1</button>
+      <button class="pin-key" onclick="pinPress('2')">2</button>
+      <button class="pin-key" onclick="pinPress('3')">3</button>
+      <button class="pin-key" onclick="pinPress('4')">4</button>
+      <button class="pin-key" onclick="pinPress('5')">5</button>
+      <button class="pin-key" onclick="pinPress('6')">6</button>
+      <button class="pin-key" onclick="pinPress('7')">7</button>
+      <button class="pin-key" onclick="pinPress('8')">8</button>
+      <button class="pin-key" onclick="pinPress('9')">9</button>
+      <button class="pin-key action" onclick="pinClear()">C</button>
+      <button class="pin-key" onclick="pinPress('0')">0</button>
+      <button class="pin-key action" onclick="pinBack()">←</button>
+    </div>
+    <div class="pin-hint">Puedes cambiar el PIN en Configuración → Seguridad</div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="logo"><span class="emoji" id="tb-emoji">🎰</span><span id="tb-name">Mi Banca</span></div>
+    <div class="status">
+      <div>Día: <b id="tb-fecha">—</b></div>
+      <div>Estado: <b id="tb-estado">Caja Abierta</b></div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ═════ VENTA ═════ -->
+    <section class="screen active" id="screen-venta">
+      <div class="sec-title">Nueva Venta</div>
+
+      <div class="card">
+        <div class="card-title">Lotería</div>
+        <div class="chip-list" id="loteria-list"></div>
+        <div class="card-title" style="margin-top:8px">Sorteo</div>
+        <div class="chip-list" id="sorteo-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tipo de Jugada</div>
+        <div class="tabs" id="tipo-tabs">
+          <button class="tab active" onclick="selectTipo('quiniela',this)">Quiniela</button>
+          <button class="tab" onclick="selectTipo('pale',this)">Palé</button>
+          <button class="tab" onclick="selectTipo('tripleta',this)">Tripleta</button>
+        </div>
+
+        <div class="num-display">
+          <input type="tel" inputmode="numeric" id="nd-number" placeholder="00" oninput="onNumeroInput(this)" onfocus="focusNumero(this)">
+          <div class="tp" id="nd-type">Quiniela — 2 dígitos</div>
+        </div>
+
+        <div class="input-row" style="margin-bottom:8px">
+          <div class="form-group" style="margin-bottom:0">
+            <label>Monto (RD$)</label>
+            <input type="number" id="monto-input" inputmode="decimal" placeholder="0" min="1">
+          </div>
+          <div style="align-self:flex-end">
+            <button class="btn btn-gold" onclick="addLine()" style="padding:12px 18px">+ Agregar</button>
+          </div>
+        </div>
+
+        <div class="chip-list" style="margin-top:4px">
+          <div class="chip" onclick="setMonto(10)">RD$10</div>
+          <div class="chip" onclick="setMonto(20)">RD$20</div>
+          <div class="chip" onclick="setMonto(50)">RD$50</div>
+          <div class="chip" onclick="setMonto(100)">RD$100</div>
+          <div class="chip" onclick="setMonto(200)">RD$200</div>
+        </div>
+      </div>
+
+      <div class="ticket" id="ticket-area" style="display:none">
+        <div class="ticket-lines" id="ticket-lines"></div>
+        <div class="ticket-total" id="ticket-total"></div>
+      </div>
+
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" onclick="clearTicket()" style="flex:1">🗑️ Limpiar</button>
+        <button class="btn btn-gold" onclick="showConfirmVenta()" style="flex:2">💰 Cobrar y Emitir Ticket</button>
+      </div>
+    </section>
+
+    <!-- ═════ TICKETS ═════ -->
+    <section class="screen" id="screen-tickets">
+      <div class="sec-title">Tickets del día</div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="label">Tickets Hoy</div><div class="value blue" id="stat-tickets-hoy">0</div></div>
+        <div class="stat-card"><div class="label">Vendido Hoy</div><div class="value gold" id="stat-vendido-hoy">RD$0</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="filtroTickets('todos',this)">Todos</button>
+        <button class="tab" onclick="filtroTickets('ganadores',this)">Ganadores</button>
+        <button class="tab" onclick="filtroTickets('pagados',this)">Pagados</button>
+        <button class="tab" onclick="filtroTickets('anulados',this)">Anulados</button>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Buscar ticket (id, número, teléfono cliente)</label>
+        <input type="text" id="ticket-search" oninput="renderTickets()" placeholder="Ej. T125 o 25">
+      </div>
+
+      <div class="card" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ticket</th><th>Hora</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="tabla-tickets"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ NÚMEROS GANADORES ═════ -->
+    <section class="screen" id="screen-ganadores">
+      <div class="sec-title">Números Ganadores</div>
+
+      <div class="alert alert-info">
+        Registra aquí los números que salieron ganadores en cada sorteo. La app calculará automáticamente los premios a pagar de todos los tickets del día.
+      </div>
+
+      <div class="card">
+        <div class="card-title">Registrar sorteo</div>
+        <div class="form-group">
+          <label>Lotería</label>
+          <select id="g-loteria" onchange="onGaneadorLoteriaChange()"></select>
+        </div>
+        <div class="form-group">
+          <label>Sorteo</label>
+          <select id="g-sorteo"></select>
+        </div>
+        <div class="form-group">
+          <label>Fecha del sorteo</label>
+          <input type="date" id="g-fecha">
+        </div>
+        <div class="input-row">
+          <div class="form-group">
+            <label>1er lugar</label>
+            <input type="tel" inputmode="numeric" id="g-p1" maxlength="2" placeholder="00">
+          </div>
+          <div class="form-group">
+            <label>2do lugar</label>
+            <input type="tel" inputmode="numeric" id="g-p2" maxlength="2" placeholder="00">
+          </div>
+          <div class="form-group">
+            <label>3er lugar</label>
+            <input type="tel" inputmode="numeric" id="g-p3" maxlength="2" placeholder="00">
+          </div>
+        </div>
+        <button class="btn btn-gold" onclick="guardarGanador()">💾 Guardar sorteo y calcular ganadores</button>
+      </div>
+
+      <div class="card" style="padding:0">
+        <div style="padding:12px 14px 6px" class="card-title">Sorteos registrados</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha</th><th>Lotería / Sorteo</th><th>Números</th><th>Ganadores</th><th></th></tr></thead>
+            <tbody id="tabla-sorteos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ CONTABILIDAD ═════ -->
+    <section class="screen" id="screen-contab">
+      <div class="sec-title">Contabilidad</div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchContab('resumen',this)">Resumen</button>
+        <button class="tab" onclick="switchContab('gastos',this)">Gastos</button>
+        <button class="tab" onclick="switchContab('pagos',this)">Pagos premios</button>
+        <button class="tab" onclick="switchContab('cierres',this)">Cierres</button>
+      </div>
+
+      <!-- RESUMEN -->
+      <div id="cb-resumen">
+        <div class="card">
+          <div class="card-title">Filtro por fecha</div>
+          <div class="input-row">
+            <div class="form-group" style="margin-bottom:0"><label>Desde</label><input type="date" id="cb-desde" onchange="loadContab()"></div>
+            <div class="form-group" style="margin-bottom:0"><label>Hasta</label><input type="date" id="cb-hasta" onchange="loadContab()"></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" onclick="rangoRapido('hoy')">Hoy</button>
+            <button class="btn btn-outline btn-sm" onclick="rangoRapido('ayer')">Ayer</button>
+            <button class="btn btn-outline btn-sm" onclick="rangoRapido('semana')">Esta semana</button>
+            <button class="btn btn-outline btn-sm" onclick="rangoRapido('mes')">Este mes</button>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card"><div class="label">Ingresos (Ventas)</div><div class="value green" id="cb-ingresos">RD$0</div><div class="sub" id="cb-ingresos-sub">0 tickets</div></div>
+          <div class="stat-card"><div class="label">Premios pagados</div><div class="value red" id="cb-premios">RD$0</div><div class="sub" id="cb-premios-sub">0 pagos</div></div>
+          <div class="stat-card"><div class="label">Otros gastos</div><div class="value red" id="cb-gastos">RD$0</div><div class="sub" id="cb-gastos-sub">0 gastos</div></div>
+          <div class="stat-card"><div class="label">Ganancia neta</div><div class="value gold" id="cb-neto">RD$0</div><div class="sub">Ingresos − Premios − Gastos</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Detalle del período</div>
+          <div id="cb-detalle" style="font-size:13px;line-height:1.7"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-blue" onclick="imprimirReportePDF()" style="flex:1">📄 Imprimir Reporte (PDF A4)</button>
+          <button class="btn btn-outline" onclick="exportarCSV()" style="flex:1">⤓ Exportar CSV</button>
+        </div>
+      </div>
+
+      <!-- GASTOS -->
+      <div id="cb-gastos-tab" style="display:none">
+        <div class="card">
+          <div class="card-title">Registrar gasto</div>
+          <div class="form-group"><label>Concepto</label><input type="text" id="g-concepto" placeholder="Ej. Recarga papel térmico"></div>
+          <div class="input-row">
+            <div class="form-group"><label>Categoría</label>
+              <select id="g-categoria">
+                <option value="Papel/Suministros">Papel/Suministros</option>
+                <option value="Recarga celular">Recarga celular</option>
+                <option value="Alquiler">Alquiler</option>
+                <option value="Servicios (luz/agua)">Servicios (luz/agua)</option>
+                <option value="Comisión">Comisión</option>
+                <option value="Comida/Bebida">Comida/Bebida</option>
+                <option value="Impuestos">Impuestos</option>
+                <option value="Otros">Otros</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Monto (RD$)</label><input type="number" id="g-monto" inputmode="decimal" placeholder="0"></div>
+          </div>
+          <div class="form-group"><label>Nota (opcional)</label><input type="text" id="g-nota" placeholder="Detalle"></div>
+          <button class="btn btn-gold" onclick="guardarGasto()">💾 Guardar gasto</button>
+        </div>
+
+        <div class="card" style="padding:0">
+          <div style="padding:12px 14px 6px" class="card-title">Historial de gastos</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Monto</th><th></th></tr></thead>
+              <tbody id="tabla-gastos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGOS PREMIOS -->
+      <div id="cb-pagos-tab" style="display:none">
+        <div class="alert alert-warn">Aquí ves todos los tickets ganadores y puedes marcarlos como <b>pagados</b> al cliente. La ganancia neta descuenta automáticamente los pagos.</div>
+        <div class="card" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ticket</th><th>Fecha</th><th>Números</th><th>Premio</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="tabla-pagos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CIERRES -->
+      <div id="cb-cierres-tab" style="display:none">
+        <div class="card">
+          <div class="card-title">Cierre de caja</div>
+          <div id="cierre-preview" style="font-size:13px;line-height:1.7"></div>
+          <button class="btn btn-red" style="margin-top:10px" onclick="hacerCierre()">🔒 Realizar cierre del día</button>
+        </div>
+        <div class="card" style="padding:0">
+          <div style="padding:12px 14px 6px" class="card-title">Historial de cierres</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Tickets</th><th>Ventas</th><th>Premios</th><th>Gastos</th><th>Neto</th><th></th></tr></thead>
+              <tbody id="tabla-cierres"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ CONFIG ═════ -->
+    <section class="screen" id="screen-config">
+      <div class="sec-title">Configuración</div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchConfig('local',this)">Mi Local</button>
+        <button class="tab" onclick="switchConfig('loterias',this)">Loterías</button>
+        <button class="tab" onclick="switchConfig('precios',this)">Precios</button>
+        <button class="tab" onclick="switchConfig('impresora',this)">🖨️ Impresora</button>
+        <button class="tab" onclick="switchConfig('seguridad',this)">Seguridad</button>
+        <button class="tab" onclick="switchConfig('datos',this)">Datos</button>
+      </div>
+
+      <!-- LOCAL -->
+      <div id="cfg-local">
+        <div class="card">
+          <div class="card-title">Identidad del local</div>
+          <div class="form-group"><label>Nombre del local</label><input type="text" id="cfg-nombre" placeholder="Ej. Banca La Suerte"></div>
+          <div class="form-group"><label>Subtítulo</label><input type="text" id="cfg-subtitulo" placeholder="Punto de Venta Local"></div>
+          <div class="form-group"><label>Dirección</label><input type="text" id="cfg-direccion"></div>
+          <div class="form-group"><label>Teléfono</label><input type="tel" id="cfg-telefono" placeholder="(809) 555-0000"></div>
+          <div class="form-group"><label>Emoji/Ícono</label><input type="text" id="cfg-emoji" maxlength="4" style="font-size:22px;text-align:center" placeholder="🎰"></div>
+          <div class="form-group"><label>Nombre del vendedor</label><input type="text" id="cfg-vendedor" placeholder="Tu nombre"></div>
+          <div class="form-group"><label>Mensaje pie del ticket</label><input type="text" id="cfg-mensaje" placeholder="¡Gracias por su preferencia!"></div>
+        </div>
+        <button class="btn btn-gold" onclick="guardarLocal()">💾 Guardar información del local</button>
+      </div>
+
+      <!-- LOTERIAS -->
+      <div id="cfg-loterias-tab" style="display:none">
+        <div class="alert alert-info">Activa solo las loterías que juegas. Todo lo desactivado no aparecerá en la pantalla de venta.</div>
+        <div class="card" id="lot-config-list"></div>
+      </div>
+
+      <!-- PRECIOS -->
+      <div id="cfg-precios-tab" style="display:none">
+        <div class="alert alert-warn">Multiplicadores usados para calcular el premio que le tocaría al cliente por cada RD$1 apostado.</div>
+        <div class="card">
+          <div class="form-group">
+            <label>Quiniela (× por RD$1)</label>
+            <input type="number" id="mult-quiniela" step="any">
+          </div>
+          <div class="form-group">
+            <label>Palé (× por RD$1)</label>
+            <input type="number" id="mult-pale" step="any">
+          </div>
+          <div class="form-group">
+            <label>Tripleta (× por RD$1)</label>
+            <input type="number" id="mult-tripleta" step="any">
+          </div>
+          <div class="divider"></div>
+          <div class="card-title">Límites de venta por número (RD$)</div>
+          <div class="form-group"><label>Quiniela — máx por número</label><input type="number" id="lim-quiniela"></div>
+          <div class="form-group"><label>Palé — máx por combinación</label><input type="number" id="lim-pale"></div>
+          <div class="form-group"><label>Tripleta — máx por combinación</label><input type="number" id="lim-tripleta"></div>
+        </div>
+        <button class="btn btn-gold" onclick="guardarPrecios()">💾 Guardar</button>
+      </div>
+
+      <!-- IMPRESORA -->
+      <div id="cfg-impresora-tab" style="display:none">
+        <div class="alert alert-info">
+          Configura tu impresora térmica Bluetooth (58 mm o 80 mm) para imprimir tickets. Emparéjala primero desde los Ajustes de Android → Bluetooth.
+        </div>
+        <div class="card">
+          <div class="card-title">Impresora térmica Bluetooth</div>
+          <div class="form-group">
+            <label>Ancho de papel</label>
+            <select id="cfg-print-ancho">
+              <option value="58">58 mm (32 caracteres/línea)</option>
+              <option value="80">80 mm (48 caracteres/línea)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Impresora emparejada</label>
+            <select id="cfg-print-bt"><option value="">— Ninguna —</option></select>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" onclick="refrescarImpresorasBT()">🔄 Buscar emparejadas</button>
+            <button class="btn btn-outline btn-sm" onclick="probarImpresora()">🧪 Prueba de impresión</button>
+          </div>
+          <div class="switch-row">
+            <div class="lbl">
+              <div class="t">Imprimir automáticamente</div>
+              <div class="s">Al cobrar, enviar el ticket a la impresora térmica sin pulsar botón.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="cfg-print-auto"><span class="slider"></span></label>
+          </div>
+          <button class="btn btn-gold" style="margin-top:14px" onclick="guardarConfigImpresora()">💾 Guardar configuración</button>
+        </div>
+        <div class="card" style="font-size:11.5px;color:var(--text2);line-height:1.6">
+          <b>Consejos:</b><br>
+          • Enciende la impresora y emparejala en <b>Ajustes de Android → Bluetooth</b>.<br>
+          • Luego regresa aquí y pulsa <b>Buscar emparejadas</b>.<br>
+          • Compatible con impresoras ESC/POS SPP (la mayoría de térmicas genéricas de 58/80 mm).<br>
+          • Para reportes PDF A4 se usa el <b>Servicio de impresión de Android</b> (Cloud Print, Mopria, HP, etc).
+        </div>
+      </div>
+
+      <!-- SEGURIDAD -->
+      <div id="cfg-seguridad-tab" style="display:none">
+        <div class="card">
+          <div class="card-title">PIN de la app</div>
+          <div class="form-group"><label>PIN actual (4 dígitos)</label><input type="tel" inputmode="numeric" maxlength="4" id="pin-actual" placeholder="••••"></div>
+          <div class="form-group"><label>Nuevo PIN</label><input type="tel" inputmode="numeric" maxlength="4" id="pin-nuevo" placeholder="••••"></div>
+          <div class="form-group"><label>Repetir nuevo PIN</label><input type="tel" inputmode="numeric" maxlength="4" id="pin-nuevo2" placeholder="••••"></div>
+          <button class="btn btn-gold" onclick="cambiarPin()">🔑 Cambiar PIN</button>
+        </div>
+      </div>
+
+      <!-- DATOS -->
+      <div id="cfg-datos-tab" style="display:none">
+        <div class="alert alert-warn">Toda la información se guarda en este teléfono. Haz respaldos periódicos para no perder los datos.</div>
+        <div class="card">
+          <div class="card-title">Respaldo</div>
+          <button class="btn btn-blue" onclick="exportarBackup()" style="margin-bottom:10px">⤓ Exportar respaldo (JSON)</button>
+          <input type="file" id="bkp-file" accept="application/json" style="display:none" onchange="importarBackup(event)">
+          <button class="btn btn-outline" onclick="document.getElementById('bkp-file').click()">⤒ Importar respaldo</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Peligroso</div>
+          <button class="btn btn-red" onclick="borrarTodo()">🗑️ Borrar TODOS los datos</button>
+        </div>
+        <div class="card" style="font-size:11.5px;color:var(--text3);text-align:center">
+          <div>Mi Banca — Punto de Venta Local</div>
+          <div>Versión 2.0 · <span id="cfg-storage">—</span></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-venta" onclick="navTo('venta')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>Venta</span>
+    </button>
+    <button class="nav-btn" id="nav-tickets" onclick="navTo('tickets')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V8z"/><path d="M9 6v14"/></svg>
+      <span>Tickets</span>
+    </button>
+    <button class="nav-btn" id="nav-ganadores" onclick="navTo('ganadores')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9V4h12v5"/><path d="M6 15a6 6 0 0 0 12 0V9"/><path d="M9 22h6M12 18v4"/></svg>
+      <span>Ganadores</span>
+    </button>
+    <button class="nav-btn" id="nav-contab" onclick="navTo('contab')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+      <span>Contab.</span>
+    </button>
+    <button class="nav-btn" id="nav-config" onclick="navTo('config')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Config</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ═════════ MODALS ═════════ -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>✅ Confirmar Venta</h3>
+    <div class="form-group"><label>Nombre / teléfono del cliente (opcional)</label><input type="text" id="cli-info" placeholder="Ej. Juan (809-555-1234)"></div>
+    <div id="modal-preview"></div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn btn-outline" onclick="closeModal('modal-confirm')" style="flex:1">Cancelar</button>
+      <button class="btn btn-gold" onclick="confirmarVenta()" style="flex:2">💰 Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-ticket">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>🎟️ Ticket emitido</h3>
+    <div id="ticket-impreso"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-blue" onclick="imprimirTermico(58)" style="flex:1">🖨️ 58 mm</button>
+      <button class="btn btn-blue" onclick="imprimirTermico(80)" style="flex:1">🖨️ 80 mm</button>
+      <button class="btn btn-purple" onclick="imprimirTicketA4()" style="flex:1">📄 PDF A4</button>
+      <button class="btn btn-green" onclick="compartirTicket()" style="flex:1">📱 Compartir</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-ticket')" style="flex:1 1 100%">Cerrar</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-ticket');clearTicket()" style="flex:1 1 100%">+ Nueva venta</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-detalle-ticket">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>🎟️ Detalle de ticket</h3>
+    <div id="detalle-ticket-body"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="detalle-ticket-acciones"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Área imprimible A4 -->
+<div id="print-area"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//   Mi Banca — Punto de Venta Local (mono-vendedor, un teléfono)
+// ═══════════════════════════════════════════════════════════════════
+
+// ── Config por defecto ────────────────────────────────────────────
+const LOTERIAS_DEF = [
+  { id:'gana-mas',   name:'Gana Más',      pais:'RD', color:'#f5c842', sorteos:['02:30 PM']              },
+  { id:'nacional',   name:'Nacional',      pais:'RD', color:'#3d8bff', sorteos:['08:55 PM']              },
+  { id:'leidsa',     name:'Leidsa',        pais:'RD', color:'#00c48c', sorteos:['08:55 PM']              },
+  { id:'real',       name:'Real',          pais:'RD', color:'#a074ff', sorteos:['12:25 PM','06:55 PM']   },
+  { id:'primera',    name:'La Primera',    pais:'RD', color:'#ff4d6d', sorteos:['12:00 PM']              },
+  { id:'suerte',     name:'La Suerte',     pais:'RD', color:'#ff9b3d', sorteos:['12:30 PM','06:00 PM']   },
+  { id:'ny-medio',   name:'New York Medio Día', pais:'US', color:'#00c48c', sorteos:['02:30 PM']         },
+  { id:'ny-noche',   name:'New York Noche',pais:'US', color:'#3d8bff', sorteos:['10:30 PM']              },
+  { id:'florida-md', name:'Florida Medio Día', pais:'US', color:'#f5c842', sorteos:['01:30 PM']          },
+  { id:'florida-n',  name:'Florida Noche', pais:'US', color:'#a074ff', sorteos:['09:45 PM']              }
+];
+
+const DEFAULTS = {
+  pin: '1234',
+  local: {
+    nombre: 'Mi Banca',
+    subtitulo: 'Punto de Venta Local',
+    direccion: '',
+    telefono: '',
+    emoji: '🎰',
+    vendedor: 'Vendedor',
+    mensaje: '¡Gracias por su preferencia! Verifique sus números.'
+  },
+  loteriasActivas: ['gana-mas','nacional','leidsa','real'],
+  impresora: {
+    ancho: '58',              // '58' | '80'
+    btAddress: '',            // MAC de la impresora BT seleccionada
+    btName: '',               // nombre para mostrar
+    autoImprimir: false       // si true, imprime auto tras confirmar venta
+  },
+  loteria: 'gana-mas',
+  sorteo:  '02:30 PM',
+  multiplicadores: { quiniela: 75, pale: 1000, tripleta: 40000 },
+  limites: { quiniela: 500, pale: 200, tripleta: 100 },
+  ticketCount: 0,
+  ventas: [],      // {id, fecha, lines, total, cliente, estado:'activo'|'anulado', ganadores:[...], premioTotal, pagado:bool, pagadoFecha}
+  sorteos: [],     // {id, loteria, sorteo, fecha, numeros:[p1,p2,p3]}
+  gastos: [],      // {id, fecha, concepto, categoria, monto, nota}
+  cierres: []      // {id, fecha, tickets, ventas, premios, gastos, neto}
+};
+
+const TIPO_CFG = {
+  quiniela: { digits: 2, label: 'Quiniela — 2 dígitos' },
+  pale:     { digits: 4, label: 'Palé — 2 pares (4 dígitos)' },
+  tripleta: { digits: 6, label: 'Tripleta — 3 pares (6 dígitos)' }
+};
+
+const STORAGE_KEY = 'mibanca_v2_state';
+let state = loadState();
+let currentNum = '';
+let currentTipo = 'quiniela';
+let ticketLines = [];
+let ventaActual = null;
+let ticketFilter = 'todos';
+let contabTab = 'resumen';
+
+// ── PIN ────────────────────────────────────────────────────────────
+let pinInput = '';
+function pinPress(d){
+  if (pinInput.length >= 4) return;
+  pinInput += d;
+  renderPinDots();
+  if (pinInput.length === 4) setTimeout(tryLogin, 120);
+}
+function pinBack(){ pinInput = pinInput.slice(0,-1); renderPinDots(); }
+function pinClear(){ pinInput = ''; renderPinDots(); }
+function renderPinDots(){
+  document.querySelectorAll('#pin-dots .d').forEach((el,i)=>{
+    el.classList.toggle('on', i < pinInput.length);
+  });
+}
+function tryLogin(){
+  if (pinInput === state.pin) {
+    pinInput = '';
+    renderPinDots();
+    document.getElementById('pin-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    initApp();
+  } else {
+    document.getElementById('pin-msg').innerHTML = '<span style="color:var(--red)">PIN incorrecto — intenta de nuevo</span>';
+    if (navigator.vibrate) navigator.vibrate([50,80,50]);
+    setTimeout(()=>{ pinInput = ''; renderPinDots(); }, 350);
+  }
+}
+
+// ── State persistence ─────────────────────────────────────────────
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
+    const s = JSON.parse(raw);
+    // asegurar campos por si venía versión previa
+    return Object.assign({}, JSON.parse(JSON.stringify(DEFAULTS)), s);
+  }catch(e){
+    return JSON.parse(JSON.stringify(DEFAULTS));
+  }
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e){ toast('Error guardando datos','error'); }
+}
+
+// ── App init ──────────────────────────────────────────────────────
+function initApp(){
+  applyBrand();
+  updateTopbar();
+  buildLoterias();
+  buildTipos();
+  updateNumDisplay();
+  buildLoteriaConfig();
+  loadLocalIntoForm();
+  loadPreciosIntoForm();
+  setDateDefaultsGanador();
+  rangoRapido('hoy');
+  updateStorageInfo();
+  navTo('venta');
+}
+
+// ── Brand / topbar ────────────────────────────────────────────────
+function applyBrand(){
+  document.getElementById('brand-emoji-preview').textContent = state.local.emoji || '🎰';
+  document.getElementById('brand-name-preview').textContent  = state.local.nombre || 'Mi Banca';
+  document.getElementById('brand-subtitle-preview').textContent = state.local.subtitulo || 'Punto de Venta Local';
+  document.getElementById('tb-emoji').textContent = state.local.emoji || '🎰';
+  document.getElementById('tb-name').textContent  = state.local.nombre || 'Mi Banca';
+  document.title = state.local.nombre + ' — POS';
+}
+function updateTopbar(){
+  const now = new Date();
+  document.getElementById('tb-fecha').textContent = now.toLocaleDateString('es-DO',{day:'2-digit',month:'short'});
+  document.getElementById('tb-estado').textContent = 'Caja Abierta';
+}
+
+// ── Navigation ────────────────────────────────────────────────────
+function navTo(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if (name==='tickets')   renderTickets();
+  if (name==='ganadores') renderSorteos();
+  if (name==='contab')    loadContab();
+  window.scrollTo(0,0);
+}
+
+// ── Loterías / sorteos (pantalla venta) ───────────────────────────
+function buildLoterias(){
+  const cont = document.getElementById('loteria-list');
+  cont.innerHTML = '';
+  const activas = LOTERIAS_DEF.filter(l=>state.loteriasActivas.includes(l.id));
+  if (!activas.length){
+    cont.innerHTML = '<div style="color:var(--text3);font-size:12.5px">Activa loterías en Configuración → Loterías</div>';
+    document.getElementById('sorteo-list').innerHTML = '';
+    return;
+  }
+  // asegurar que state.loteria pertenezca a activas
+  if (!activas.find(l=>l.id===state.loteria)) state.loteria = activas[0].id;
+  activas.forEach(l=>{
+    const c = document.createElement('div');
+    c.className = 'lot-chip' + (l.id===state.loteria?' sel':'');
+    c.innerHTML = `<span class="dot" style="background:${l.color}"></span>${l.name}<span style="font-size:10px;color:var(--text3)">${l.pais}</span>`;
+    c.onclick = ()=>{ state.loteria = l.id; const lot=LOTERIAS_DEF.find(x=>x.id===l.id); state.sorteo = lot.sorteos[0]; saveState(); buildLoterias(); };
+    cont.appendChild(c);
+  });
+  buildSorteos();
+}
+function buildSorteos(){
+  const cont = document.getElementById('sorteo-list');
+  cont.innerHTML = '';
+  const lot = LOTERIAS_DEF.find(l=>l.id===state.loteria);
+  if (!lot) return;
+  if (!lot.sorteos.includes(state.sorteo)) state.sorteo = lot.sorteos[0];
+  lot.sorteos.forEach(s=>{
+    const c = document.createElement('div');
+    c.className = 'chip' + (s===state.sorteo?' selected':'');
+    c.textContent = s;
+    c.onclick = ()=>{ state.sorteo = s; saveState(); buildSorteos(); };
+    cont.appendChild(c);
+  });
+}
+function buildTipos(){/* estático en HTML */}
+function selectTipo(t, el){
+  currentTipo = t;
+  currentNum = '';
+  updateNumDisplay();
+  document.querySelectorAll('#tipo-tabs .tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+}
+function updateNumDisplay(){
+  const cfg = TIPO_CFG[currentTipo];
+  const inp = document.getElementById('nd-number');
+  inp.maxLength = cfg.digits;
+  document.getElementById('nd-type').textContent = cfg.label;
+  if (document.activeElement !== inp) inp.value = formatNumeroForDisplay(currentNum, currentTipo);
+}
+function formatNumeroForDisplay(n, tipo){
+  if (!n) return '';
+  if (tipo==='pale' && n.length>2)     return n.slice(0,2)+'-'+n.slice(2);
+  if (tipo==='tripleta' && n.length>4) return n.slice(0,2)+'-'+n.slice(2,4)+'-'+n.slice(4);
+  if (tipo==='tripleta' && n.length>2) return n.slice(0,2)+'-'+n.slice(2);
+  return n;
+}
+function focusNumero(inp){ inp.value = currentNum; }
+function onNumeroInput(inp){
+  const cfg = TIPO_CFG[currentTipo];
+  const digits = inp.value.replace(/[^0-9]/g,'').slice(0, cfg.digits);
+  currentNum = digits;
+  inp.value = digits;
+  if (digits.length === cfg.digits){
+    if (navigator.vibrate) navigator.vibrate(12);
+    document.getElementById('monto-input').focus();
+  }
+}
+function setMonto(v){ document.getElementById('monto-input').value = v; document.getElementById('monto-input').focus(); }
+
+// ── Ticket lines ──────────────────────────────────────────────────
+function addLine(){
+  const monto = parseFloat(document.getElementById('monto-input').value);
+  const cfg = TIPO_CFG[currentTipo];
+  if (!currentNum || currentNum.length < cfg.digits){ toast('Ingresa el número completo','error'); return; }
+  if (!monto || monto < 1){ toast('Monto inválido','error'); return; }
+  const lim = state.limites[currentTipo];
+  if (lim && monto > lim){ toast(`Excede el límite de RD$${lim}`,'error'); return; }
+  const lot = LOTERIAS_DEF.find(l=>l.id===state.loteria);
+  ticketLines.push({
+    num: currentNum, tipo: currentTipo,
+    loteriaId: state.loteria, loteria: lot.name,
+    sorteo: state.sorteo, monto, color: lot.color
+  });
+  currentNum = '';
+  document.getElementById('monto-input').value = '';
+  document.getElementById('nd-number').value = '';
+  renderTicketLines();
+  toast('Línea agregada ✓','success');
+  document.getElementById('nd-number').focus();
+}
+function renderTicketLines(){
+  const area = document.getElementById('ticket-area');
+  const lines = document.getElementById('ticket-lines');
+  const tot   = document.getElementById('ticket-total');
+  if (!ticketLines.length){ area.style.display='none'; return; }
+  area.style.display='block';
+  lines.innerHTML = '';
+  let total = 0;
+  ticketLines.forEach((l,i)=>{
+    const nd = formatNumeroForDisplay(l.num, l.tipo);
+    const div = document.createElement('div');
+    div.className = 'ticket-line';
+    div.innerHTML = `<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${l.color};margin-right:6px"></span><b>${nd}</b> <span style="color:var(--text2);font-size:11px">${l.tipo.toUpperCase()} · ${l.loteria} ${l.sorteo}</span></span>
+    <span style="display:flex;align-items:center;gap:8px"><b>RD$${fmt(l.monto)}</b><button onclick="removeLine(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px">✕</button></span>`;
+    lines.appendChild(div);
+    total += l.monto;
+  });
+  tot.innerHTML = `<span>Total</span><span style="color:var(--gold)">RD$${fmt(total)}</span>`;
+}
+function removeLine(i){ ticketLines.splice(i,1); renderTicketLines(); }
+function clearTicket(){ ticketLines = []; renderTicketLines(); }
+
+// ── Confirm venta ─────────────────────────────────────────────────
+function showConfirmVenta(){
+  if (!ticketLines.length){ toast('Agrega al menos una jugada','error'); return; }
+  const total = ticketLines.reduce((a,l)=>a+l.monto,0);
+  const html = ticketLines.map(l=>{
+    const nd = formatNumeroForDisplay(l.num, l.tipo);
+    return `<div class="ticket-line"><span><b>${nd}</b> <span style="color:var(--text2);font-size:11px">${l.tipo.toUpperCase()} · ${l.loteria} ${l.sorteo}</span></span><b>RD$${fmt(l.monto)}</b></div>`;
+  }).join('');
+  document.getElementById('modal-preview').innerHTML = `
+    <div class="ticket-lines">${html}</div>
+    <div class="ticket-total" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
+      <span>TOTAL A COBRAR</span><span style="color:var(--gold);font-size:18px">RD$${fmt(total)}</span>
+    </div>`;
+  document.getElementById('cli-info').value = '';
+  openModal('modal-confirm');
+}
+function confirmarVenta(){
+  state.ticketCount++;
+  const now = new Date();
+  const total = ticketLines.reduce((a,l)=>a+l.monto,0);
+  const cliente = (document.getElementById('cli-info').value||'').trim();
+  const venta = {
+    id: 'T' + String(state.ticketCount).padStart(4,'0'),
+    fecha: now.toISOString(),
+    lines: JSON.parse(JSON.stringify(ticketLines)),
+    total, cliente,
+    estado: 'activo',
+    ganadores: [],
+    premioTotal: 0,
+    pagado: false,
+    pagadoFecha: null
+  };
+  state.ventas.push(venta);
+  ventaActual = venta;
+  // re-evaluar por si ya hay sorteos publicados hoy
+  recalcularGanadoresTicket(venta);
+  saveState();
+  closeModal('modal-confirm');
+  // 🔥 FIX: limpiar automáticamente las jugadas después de emitir el ticket
+  //         para que no persistan visibles en pantalla al iniciar otra venta.
+  ticketLines = [];
+  currentNum = '';
+  const numInput = document.getElementById('nd-number');
+  const monInput = document.getElementById('monto-input');
+  if (numInput) numInput.value = '';
+  if (monInput) monInput.value = '';
+  renderTicketLines();
+  mostrarTicket(venta);
+  playBeep();
+  // 🔥 Impresión automática si el usuario lo configuró
+  if (state.impresora && state.impresora.autoImprimir && state.impresora.btAddress){
+    setTimeout(()=>{
+      const ancho = parseInt(state.impresora.ancho||'58',10);
+      try{ imprimirTermico(ancho); }catch(e){ console.error(e); }
+    }, 400);
+  }
+}
+
+// ── Ticket impreso (visual) ───────────────────────────────────────
+function mostrarTicket(v){
+  document.getElementById('ticket-impreso').innerHTML = renderPrintTicketHTML(v);
+  openModal('modal-ticket');
+}
+function renderPrintTicketHTML(v){
+  const fecha = new Date(v.fecha);
+  const d = fecha.toLocaleDateString('es-DO',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const h = fecha.toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const lines = v.lines.map(l=>{
+    const nd = formatNumeroForDisplay(l.num,l.tipo);
+    const mult = state.multiplicadores[l.tipo] || 0;
+    const premio = l.monto * mult;
+    return `<div class="pt-row"><span>${nd} ${l.tipo.toUpperCase()} · ${l.loteria}</span><span>RD$${fmt(l.monto)}</span></div>
+    <div class="pt-row" style="font-size:10px;color:#666"><span>${l.sorteo} · si acierta paga:</span><span>RD$${fmt(premio)}</span></div>`;
+  }).join('<div style="height:3px"></div>');
+  return `<div class="print-ticket">
+    <div class="pt-center"><div class="pt-title">${escapeHtml(state.local.nombre)}</div>
+    <div>${escapeHtml(state.local.direccion||'')}</div>
+    <div>${escapeHtml(state.local.telefono||'')}</div></div>
+    <div class="pt-line"></div>
+    <div class="pt-row"><span>Ticket:</span><span><b>${v.id}</b></span></div>
+    <div class="pt-row"><span>Fecha:</span><span>${d}</span></div>
+    <div class="pt-row"><span>Hora:</span><span>${h}</span></div>
+    <div class="pt-row"><span>Vendedor:</span><span>${escapeHtml(state.local.vendedor||'')}</span></div>
+    ${v.cliente?`<div class="pt-row"><span>Cliente:</span><span>${escapeHtml(v.cliente)}</span></div>`:''}
+    <div class="pt-line"></div>
+    ${lines}
+    <div class="pt-line"></div>
+    <div class="pt-row"><b>TOTAL PAGADO</b><b>RD$${fmt(v.total)}</b></div>
+    <div class="pt-line"></div>
+    <div class="pt-center" style="font-size:10px">${escapeHtml(state.local.mensaje||'')}</div>
+    <div class="pt-center" style="font-size:10px;margin-top:4px">Válido para reclamar premios dentro de los 90 días.</div>
+  </div>`;
+}
+function imprimirTicketA4(){
+  if (!ventaActual) return;
+  const v = ventaActual;
+  const html = `<div class="pa-header">
+    <div><h1>${escapeHtml(state.local.nombre)}</h1><div style="font-size:10pt">${escapeHtml(state.local.direccion||'')} · ${escapeHtml(state.local.telefono||'')}</div></div>
+    <div class="meta"><b>Ticket ${v.id}</b><br>${new Date(v.fecha).toLocaleString('es-DO')}<br>Vendedor: ${escapeHtml(state.local.vendedor||'')}${v.cliente?'<br>Cliente: '+escapeHtml(v.cliente):''}</div>
+  </div>
+  <h2>Jugadas</h2>
+  <table><thead><tr><th>#</th><th>Número</th><th>Tipo</th><th>Lotería</th><th>Sorteo</th><th>Monto</th><th>Premio posible</th></tr></thead><tbody>
+  ${v.lines.map((l,i)=>{
+    const nd = formatNumeroForDisplay(l.num,l.tipo);
+    const p  = l.monto * (state.multiplicadores[l.tipo]||0);
+    return `<tr><td>${i+1}</td><td><b>${nd}</b></td><td>${l.tipo.toUpperCase()}</td><td>${l.loteria}</td><td>${l.sorteo}</td><td>RD$${fmt(l.monto)}</td><td>RD$${fmt(p)}</td></tr>`;
+  }).join('')}
+  </tbody></table>
+  <div class="pa-totals"><div class="box"><div class="l">Total del ticket</div><div class="v">RD$${fmt(v.total)}</div></div></div>`;
+  // 🔥 FIX: usar impresión nativa Android (PrintManager). Fallback: window.print()
+  enviarAPrintA4(html, 'Ticket_' + v.id);
+}
+function compartirTicket(){
+  if (!ventaActual) return;
+  const v = ventaActual;
+  const lines = v.lines.map(l=>{
+    const nd = formatNumeroForDisplay(l.num,l.tipo);
+    return `• ${nd} ${l.tipo.toUpperCase()} (${l.loteria} ${l.sorteo}) → RD$${fmt(l.monto)}`;
+  }).join('\n');
+  const txt = `🎟️ *${state.local.nombre}*\nTicket: *${v.id}*\nFecha: ${new Date(v.fecha).toLocaleString('es-DO')}\n\n${lines}\n\n💰 TOTAL: *RD$${fmt(v.total)}*\n\n${state.local.mensaje||''}`;
+  if (navigator.share){
+    navigator.share({ title: 'Ticket '+v.id, text: txt }).catch(()=>{});
+  } else {
+    const url = 'https://wa.me/?text=' + encodeURIComponent(txt);
+    window.open(url,'_blank');
+  }
+}
+
+// ── Utils ─────────────────────────────────────────────────────────
+function fmt(n){ return (Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:0, maximumFractionDigits:2}); }
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg,type){
+  const t = document.getElementById('toast');
+  t.className = ''; t.textContent = msg;
+  if (type) t.classList.add(type);
+  t.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(()=>t.classList.remove('show'), 1900);
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function playBeep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.frequency.value = 880; o.type='sine';
+    o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.22);
+    o.start(); o.stop(ctx.currentTime+0.23);
+  }catch(e){}
+}
+
+// ═══════════════ TICKETS ═══════════════════════════════════════════
+function filtroTickets(f, el){
+  ticketFilter = f;
+  document.querySelectorAll('#screen-tickets .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderTickets();
+}
+function ventasHoy(){
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const man = new Date(hoy); man.setDate(hoy.getDate()+1);
+  return state.ventas.filter(v=>{
+    const f = new Date(v.fecha);
+    return f>=hoy && f<man;
+  });
+}
+function renderTickets(){
+  const tbody = document.getElementById('tabla-tickets');
+  const q = (document.getElementById('ticket-search').value||'').trim().toLowerCase();
+  const hoy = ventasHoy();
+  document.getElementById('stat-tickets-hoy').textContent = hoy.filter(v=>v.estado==='activo').length;
+  document.getElementById('stat-vendido-hoy').textContent = 'RD$' + fmt(hoy.filter(v=>v.estado==='activo').reduce((a,v)=>a+v.total,0));
+
+  let list = state.ventas.slice().sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  if (ticketFilter==='ganadores') list = list.filter(v=>v.premioTotal>0 && v.estado!=='anulado');
+  if (ticketFilter==='pagados')   list = list.filter(v=>v.pagado);
+  if (ticketFilter==='anulados')  list = list.filter(v=>v.estado==='anulado');
+  if (q){
+    list = list.filter(v=>{
+      if (v.id.toLowerCase().includes(q)) return true;
+      if (v.cliente && v.cliente.toLowerCase().includes(q)) return true;
+      if (v.lines.some(l=>l.num.includes(q))) return true;
+      return false;
+    });
+  }
+  if (!list.length){
+    tbody.innerHTML = '<tr><td class="empty-row" colspan="5">No hay tickets para mostrar</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.slice(0,150).map(v=>{
+    const f = new Date(v.fecha);
+    let estadoHtml = '<span class="pill badge-blue">Activo</span>';
+    if (v.estado==='anulado') estadoHtml = '<span class="pill badge-red">Anulado</span>';
+    else if (v.premioTotal>0 && v.pagado) estadoHtml = '<span class="pill badge-green">Pagado RD$'+fmt(v.premioTotal)+'</span>';
+    else if (v.premioTotal>0) estadoHtml = '<span class="pill badge-gold">GANADOR RD$'+fmt(v.premioTotal)+'</span>';
+    return `<tr class="${v.estado==='anulado'?'lose-row':(v.premioTotal>0?'win-row':'')}">
+      <td><b>${v.id}</b></td>
+      <td>${f.toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'})}</td>
+      <td>RD$${fmt(v.total)}</td>
+      <td>${estadoHtml}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="verDetalleTicket('${v.id}')">Ver</button></td>
+    </tr>`;
+  }).join('');
+}
+function verDetalleTicket(id){
+  const v = state.ventas.find(x=>x.id===id);
+  if (!v) return;
+  ventaActual = v;
+  const body = document.getElementById('detalle-ticket-body');
+  body.innerHTML = renderPrintTicketHTML(v) + (v.premioTotal>0 ?
+    `<div class="alert alert-green" style="margin-top:12px">🏆 <b>Ticket ganador — Premio: RD$${fmt(v.premioTotal)}</b><br><span style="font-size:11.5px">Ganadores: ${v.ganadores.map(g=>formatNumeroForDisplay(g.num,g.tipo)+' ('+g.tipo+')').join(', ')}</span></div>`
+    : '') + (v.estado==='anulado' ? '<div class="alert alert-red" style="margin-top:12px">❌ Ticket anulado</div>' : '');
+  const ac = document.getElementById('detalle-ticket-acciones');
+  let botones = `<button class="btn btn-blue" onclick="imprimirTermico(58)" style="flex:1">🖨️ 58 mm</button>
+  <button class="btn btn-blue" onclick="imprimirTermico(80)" style="flex:1">🖨️ 80 mm</button>
+  <button class="btn btn-purple" onclick="imprimirTicketA4()" style="flex:1">📄 PDF</button>
+  <button class="btn btn-green" onclick="compartirTicket()" style="flex:1">📱 Compartir</button>
+  <button class="btn btn-outline" onclick="closeModal('modal-detalle-ticket')" style="flex:1 1 100%">Cerrar</button>`;
+  if (v.premioTotal>0 && !v.pagado && v.estado!=='anulado') botones += `<button class="btn btn-gold" onclick="marcarPagado('${v.id}')" style="flex:1 1 100%">💵 Marcar premio como pagado</button>`;
+  if (v.estado!=='anulado') botones += `<button class="btn btn-red" onclick="anularTicket('${v.id}')" style="flex:1 1 100%">🗑️ Anular ticket</button>`;
+  ac.innerHTML = botones;
+  openModal('modal-detalle-ticket');
+}
+function anularTicket(id){
+  if (!confirm('¿Anular este ticket? No podrá deshacerse.')) return;
+  const v = state.ventas.find(x=>x.id===id);
+  if (!v) return;
+  v.estado = 'anulado';
+  saveState();
+  closeModal('modal-detalle-ticket');
+  renderTickets();
+  toast('Ticket anulado','info');
+}
+function marcarPagado(id){
+  const v = state.ventas.find(x=>x.id===id);
+  if (!v || !v.premioTotal) return;
+  v.pagado = true;
+  v.pagadoFecha = new Date().toISOString();
+  saveState();
+  closeModal('modal-detalle-ticket');
+  toast('Premio marcado como pagado','success');
+  renderTickets();
+  if (contabTab==='pagos') loadContab();
+}
+
+// ═══════════════ SORTEOS / GANADORES ══════════════════════════════
+function setDateDefaultsGanador(){
+  const sel = document.getElementById('g-loteria');
+  sel.innerHTML = LOTERIAS_DEF.map(l=>`<option value="${l.id}">${l.name} (${l.pais})</option>`).join('');
+  sel.value = state.loteria;
+  onGaneadorLoteriaChange();
+  document.getElementById('g-fecha').value = todayISO();
+}
+function onGaneadorLoteriaChange(){
+  const id = document.getElementById('g-loteria').value;
+  const lot = LOTERIAS_DEF.find(l=>l.id===id);
+  const sel = document.getElementById('g-sorteo');
+  sel.innerHTML = lot.sorteos.map(s=>`<option>${s}</option>`).join('');
+}
+function todayISO(){
+  const d = new Date(); const off = d.getTimezoneOffset();
+  const l = new Date(d.getTime() - off*60000);
+  return l.toISOString().slice(0,10);
+}
+function guardarGanador(){
+  const loteriaId = document.getElementById('g-loteria').value;
+  const sorteo = document.getElementById('g-sorteo').value;
+  const fecha  = document.getElementById('g-fecha').value;
+  const p1 = (document.getElementById('g-p1').value||'').replace(/\D/g,'').slice(0,2).padStart(2,'0');
+  const p2 = (document.getElementById('g-p2').value||'').replace(/\D/g,'').slice(0,2).padStart(2,'0');
+  const p3 = (document.getElementById('g-p3').value||'').replace(/\D/g,'').slice(0,2).padStart(2,'0');
+  if (p1.length!==2 || p2.length!==2 || p3.length!==2){ toast('Los 3 números son obligatorios (2 dígitos c/u)','error'); return; }
+  if (!fecha){ toast('Selecciona la fecha','error'); return; }
+  const lot = LOTERIAS_DEF.find(l=>l.id===loteriaId);
+  // reemplazar si ya existe uno del mismo día/loteria/sorteo
+  const idx = state.sorteos.findIndex(s=>s.loteriaId===loteriaId && s.sorteo===sorteo && s.fecha===fecha);
+  const nuevo = { id: 'S'+Date.now(), loteriaId, loteria: lot.name, sorteo, fecha, numeros:[p1,p2,p3] };
+  if (idx>=0) state.sorteos[idx] = nuevo;
+  else state.sorteos.push(nuevo);
+  recalcularTodosLosGanadores();
+  saveState();
+  document.getElementById('g-p1').value = document.getElementById('g-p2').value = document.getElementById('g-p3').value = '';
+  renderSorteos();
+  const ganadoresCount = state.ventas.filter(v=>v.premioTotal>0 && v.estado!=='anulado').length;
+  toast(`Sorteo guardado — ${ganadoresCount} ticket(s) ganador(es)`,'success');
+}
+function renderSorteos(){
+  const tbody = document.getElementById('tabla-sorteos');
+  const list = state.sorteos.slice().sort((a,b)=> (b.fecha+b.sorteo).localeCompare(a.fecha+a.sorteo));
+  if (!list.length){
+    tbody.innerHTML = '<tr><td class="empty-row" colspan="5">No hay sorteos registrados</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(s=>{
+    // contar ganadores asociados
+    const ganCount = state.ventas.filter(v=>{
+      if (v.estado==='anulado') return false;
+      return v.ganadores.some(g=>g.loteriaId===s.loteriaId && g.sorteo===s.sorteo && g.fechaSorteo===s.fecha);
+    }).length;
+    return `<tr>
+      <td>${new Date(s.fecha+'T12:00').toLocaleDateString('es-DO',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td>
+      <td>${s.loteria}<div style="font-size:10.5px;color:var(--text3)">${s.sorteo}</div></td>
+      <td><b style="letter-spacing:2px">${s.numeros[0]}-${s.numeros[1]}-${s.numeros[2]}</b></td>
+      <td>${ganCount?'<span class="pill badge-green">'+ganCount+' ganador(es)</span>':'<span style="color:var(--text3);font-size:11px">—</span>'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="borrarSorteo('${s.id}')">🗑️</button></td>
+    </tr>`;
+  }).join('');
+}
+function borrarSorteo(id){
+  if (!confirm('¿Borrar este sorteo? Los tickets vinculados dejarán de ser ganadores.')) return;
+  state.sorteos = state.sorteos.filter(s=>s.id!==id);
+  recalcularTodosLosGanadores();
+  saveState();
+  renderSorteos();
+  toast('Sorteo eliminado','info');
+}
+function recalcularTodosLosGanadores(){
+  state.ventas.forEach(v=>recalcularGanadoresTicket(v));
+}
+function recalcularGanadoresTicket(v){
+  v.ganadores = [];
+  v.premioTotal = 0;
+  if (v.estado==='anulado') return;
+  const fechaVenta = v.fecha.slice(0,10); // YYYY-MM-DD
+  v.lines.forEach(l=>{
+    // buscar sorteo mismo día O el próximo sorteo publicado de esa loteria/sorteo
+    // Regla simple: se considera ganador si existe sorteo del mismo día (o posterior más cercano hasta 24h) con misma loteriaId/sorteo
+    const candidatos = state.sorteos.filter(s=>{
+      if (s.loteriaId !== l.loteriaId || s.sorteo !== l.sorteo) return false;
+      return s.fecha >= fechaVenta; // sorteo mismo día o posterior
+    }).sort((a,b)=> a.fecha.localeCompare(b.fecha));
+    if (!candidatos.length) return;
+    const s = candidatos[0];
+    const [p1,p2,p3] = s.numeros;
+    const nums = [p1,p2,p3];
+    let acierto = false;
+    if (l.tipo === 'quiniela'){
+      // quiniela: gana si el número (2 díg) sale en 1º, 2º o 3º
+      if (nums.includes(l.num)) acierto = true;
+    } else if (l.tipo === 'pale'){
+      // palé: gana si los 2 pares salen en el primer y segundo lugar (cualquier orden), tradicional
+      const a = l.num.slice(0,2), b = l.num.slice(2,4);
+      const par = [p1,p2].sort().join('-');
+      const jugado = [a,b].sort().join('-');
+      if (par === jugado) acierto = true;
+    } else if (l.tipo === 'tripleta'){
+      // tripleta: gana si los 3 pares coinciden con 1º/2º/3º (cualquier orden)
+      const a = l.num.slice(0,2), b = l.num.slice(2,4), c = l.num.slice(4,6);
+      const jug = [a,b,c].sort().join('-');
+      const sor = [p1,p2,p3].sort().join('-');
+      if (jug === sor) acierto = true;
+    }
+    if (acierto){
+      const mult = state.multiplicadores[l.tipo] || 0;
+      const premio = l.monto * mult;
+      v.ganadores.push({ num:l.num, tipo:l.tipo, loteriaId:l.loteriaId, sorteo:l.sorteo, fechaSorteo:s.fecha, monto:l.monto, premio });
+      v.premioTotal += premio;
+    }
+  });
+}
+
+// ═══════════════ CONTABILIDAD ═══════════════════════════════════════
+function switchContab(tab, el){
+  contabTab = tab;
+  document.querySelectorAll('#screen-contab > .tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('cb-resumen').style.display = tab==='resumen'?'':'none';
+  document.getElementById('cb-gastos-tab').style.display = tab==='gastos'?'':'none';
+  document.getElementById('cb-pagos-tab').style.display = tab==='pagos'?'':'none';
+  document.getElementById('cb-cierres-tab').style.display = tab==='cierres'?'':'none';
+  loadContab();
+}
+function rangoRapido(r){
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  let ini = new Date(hoy), fin = new Date(hoy);
+  if (r==='hoy'){ /* ini=hoy, fin=hoy */ }
+  if (r==='ayer'){ ini.setDate(hoy.getDate()-1); fin.setDate(hoy.getDate()-1); }
+  if (r==='semana'){ ini.setDate(hoy.getDate() - ((hoy.getDay()+6)%7)); }
+  if (r==='mes'){ ini.setDate(1); }
+  document.getElementById('cb-desde').value = isoDate(ini);
+  document.getElementById('cb-hasta').value = isoDate(fin);
+  loadContab();
+}
+function isoDate(d){ const o=d.getTimezoneOffset(); return new Date(d.getTime()-o*60000).toISOString().slice(0,10); }
+function loadContab(){
+  const desde = document.getElementById('cb-desde').value;
+  const hasta = document.getElementById('cb-hasta').value;
+  if (!desde || !hasta) return;
+  const ini = new Date(desde+'T00:00:00');
+  const fin = new Date(hasta+'T23:59:59');
+
+  // Ventas activas en rango (por fecha de emisión)
+  const ventas = state.ventas.filter(v=>{
+    if (v.estado==='anulado') return false;
+    const f = new Date(v.fecha);
+    return f>=ini && f<=fin;
+  });
+  const ingresos = ventas.reduce((a,v)=>a+v.total,0);
+
+  // Premios pagados en rango (por fecha de PAGO)
+  const pagos = state.ventas.filter(v=>{
+    if (!v.pagado || !v.pagadoFecha) return false;
+    const f = new Date(v.pagadoFecha);
+    return f>=ini && f<=fin;
+  });
+  const premios = pagos.reduce((a,v)=>a+v.premioTotal,0);
+
+  // Gastos en rango
+  const gastos = state.gastos.filter(g=>{
+    const f = new Date(g.fecha);
+    return f>=ini && f<=fin;
+  });
+  const gastoTot = gastos.reduce((a,g)=>a+g.monto,0);
+
+  const neto = ingresos - premios - gastoTot;
+
+  document.getElementById('cb-ingresos').textContent = 'RD$' + fmt(ingresos);
+  document.getElementById('cb-ingresos-sub').textContent = ventas.length + ' ticket(s)';
+  document.getElementById('cb-premios').textContent = 'RD$' + fmt(premios);
+  document.getElementById('cb-premios-sub').textContent = pagos.length + ' pago(s)';
+  document.getElementById('cb-gastos').textContent = 'RD$' + fmt(gastoTot);
+  document.getElementById('cb-gastos-sub').textContent = gastos.length + ' gasto(s)';
+  document.getElementById('cb-neto').textContent = 'RD$' + fmt(neto);
+  document.getElementById('cb-neto').className = 'value ' + (neto>=0?'gold':'red');
+
+  // detalle
+  const ticketsGanadoresSinPagar = state.ventas.filter(v=>{
+    if (v.estado==='anulado' || v.pagado || v.premioTotal<=0) return false;
+    const f = new Date(v.fecha);
+    return f>=ini && f<=fin;
+  });
+  const pendientes = ticketsGanadoresSinPagar.reduce((a,v)=>a+v.premioTotal,0);
+  document.getElementById('cb-detalle').innerHTML =
+    `<div style="display:flex;justify-content:space-between"><span>Rango:</span><b>${desde} → ${hasta}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Ingresos brutos:</span><b style="color:var(--green)">RD$${fmt(ingresos)}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Premios pagados:</span><b style="color:var(--red)">− RD$${fmt(premios)}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Otros gastos:</span><b style="color:var(--red)">− RD$${fmt(gastoTot)}</b></div>
+     <div class="divider"></div>
+     <div style="display:flex;justify-content:space-between;font-size:15px"><b>GANANCIA NETA</b><b style="color:${neto>=0?'var(--gold)':'var(--red)'}">RD$${fmt(neto)}</b></div>
+     ${pendientes>0?`<div class="alert alert-warn" style="margin-top:10px">⚠️ Hay <b>RD$${fmt(pendientes)}</b> en premios ganadores <b>aún no pagados</b> en este período (${ticketsGanadoresSinPagar.length} ticket(s)). Se restarán del neto cuando los marques como pagados.</div>`:''}`;
+
+  // gastos table
+  const tg = document.getElementById('tabla-gastos');
+  const listG = state.gastos.slice().sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  if (!listG.length) tg.innerHTML = '<tr><td class="empty-row" colspan="5">No hay gastos registrados</td></tr>';
+  else tg.innerHTML = listG.slice(0,200).map(g=>{
+    return `<tr>
+      <td>${new Date(g.fecha).toLocaleDateString('es-DO')}<div style="font-size:10.5px;color:var(--text3)">${new Date(g.fecha).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'})}</div></td>
+      <td><span class="pill badge-purple">${escapeHtml(g.categoria)}</span></td>
+      <td>${escapeHtml(g.concepto)}${g.nota?'<div style="font-size:10.5px;color:var(--text3)">'+escapeHtml(g.nota)+'</div>':''}</td>
+      <td><b style="color:var(--red)">RD$${fmt(g.monto)}</b></td>
+      <td><button class="btn btn-outline btn-sm" onclick="borrarGasto('${g.id}')">🗑️</button></td>
+    </tr>`;
+  }).join('');
+
+  // pagos table (todos los ganadores)
+  const tp = document.getElementById('tabla-pagos');
+  const gans = state.ventas.filter(v=>v.premioTotal>0 && v.estado!=='anulado').sort((a,b)=>{
+    if (a.pagado !== b.pagado) return a.pagado?1:-1;
+    return new Date(b.fecha)-new Date(a.fecha);
+  });
+  if (!gans.length) tp.innerHTML = '<tr><td class="empty-row" colspan="6">No hay tickets ganadores</td></tr>';
+  else tp.innerHTML = gans.map(v=>{
+    const nums = v.ganadores.map(g=>formatNumeroForDisplay(g.num,g.tipo)+' <span style="font-size:10px;color:var(--text3)">('+g.tipo+')</span>').join(', ');
+    return `<tr class="${v.pagado?'':''}">
+      <td><b>${v.id}</b>${v.cliente?'<div style="font-size:10.5px;color:var(--text3)">'+escapeHtml(v.cliente)+'</div>':''}</td>
+      <td>${new Date(v.fecha).toLocaleDateString('es-DO')}</td>
+      <td>${nums}</td>
+      <td><b style="color:var(--gold)">RD$${fmt(v.premioTotal)}</b></td>
+      <td>${v.pagado?'<span class="pill badge-green">Pagado</span><div style="font-size:10.5px;color:var(--text3)">'+new Date(v.pagadoFecha).toLocaleDateString('es-DO')+'</div>':'<span class="pill badge-red">Pendiente</span>'}</td>
+      <td>${v.pagado?'<button class="btn btn-outline btn-sm" onclick="desmarcarPago(\''+v.id+'\')">Deshacer</button>':'<button class="btn btn-gold btn-sm" onclick="marcarPagado(\''+v.id+'\')">💵 Pagar</button>'}</td>
+    </tr>`;
+  }).join('');
+
+  // cierres
+  buildCierrePreview();
+  renderCierres();
+}
+function guardarGasto(){
+  const concepto = document.getElementById('g-concepto').value.trim();
+  const monto    = parseFloat(document.getElementById('g-monto').value);
+  const categoria= document.getElementById('g-categoria').value;
+  const nota     = document.getElementById('g-nota').value.trim();
+  if (!concepto){ toast('Falta el concepto','error'); return; }
+  if (!monto || monto<=0){ toast('Monto inválido','error'); return; }
+  state.gastos.push({ id:'G'+Date.now(), fecha:new Date().toISOString(), concepto, categoria, monto, nota });
+  saveState();
+  document.getElementById('g-concepto').value = '';
+  document.getElementById('g-monto').value = '';
+  document.getElementById('g-nota').value = '';
+  toast('Gasto registrado','success');
+  loadContab();
+}
+function borrarGasto(id){
+  if (!confirm('¿Eliminar este gasto?')) return;
+  state.gastos = state.gastos.filter(g=>g.id!==id);
+  saveState();
+  loadContab();
+}
+function desmarcarPago(id){
+  const v = state.ventas.find(x=>x.id===id);
+  if (!v) return;
+  v.pagado = false; v.pagadoFecha = null;
+  saveState(); loadContab();
+}
+
+// ── Cierre de caja ────────────────────────────────────────────────
+function buildCierrePreview(){
+  const hoyIni = new Date(); hoyIni.setHours(0,0,0,0);
+  const hoyFin = new Date(); hoyFin.setHours(23,59,59,999);
+  const ventas = state.ventas.filter(v=>v.estado!=='anulado' && new Date(v.fecha)>=hoyIni && new Date(v.fecha)<=hoyFin);
+  const pagos  = state.ventas.filter(v=>v.pagado && v.pagadoFecha && new Date(v.pagadoFecha)>=hoyIni && new Date(v.pagadoFecha)<=hoyFin);
+  const gastos = state.gastos.filter(g=>{ const f=new Date(g.fecha); return f>=hoyIni && f<=hoyFin; });
+  const ing = ventas.reduce((a,v)=>a+v.total,0);
+  const pre = pagos.reduce((a,v)=>a+v.premioTotal,0);
+  const gto = gastos.reduce((a,g)=>a+g.monto,0);
+  const net = ing - pre - gto;
+  document.getElementById('cierre-preview').innerHTML =
+    `<div style="display:flex;justify-content:space-between"><span>Fecha:</span><b>${new Date().toLocaleDateString('es-DO')}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Tickets:</span><b>${ventas.length}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Ventas:</span><b style="color:var(--green)">RD$${fmt(ing)}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Premios pagados:</span><b style="color:var(--red)">− RD$${fmt(pre)}</b></div>
+     <div style="display:flex;justify-content:space-between"><span>Gastos:</span><b style="color:var(--red)">− RD$${fmt(gto)}</b></div>
+     <div class="divider"></div>
+     <div style="display:flex;justify-content:space-between;font-size:15px"><b>NETO DEL DÍA</b><b style="color:${net>=0?'var(--gold)':'var(--red)'}">RD$${fmt(net)}</b></div>`;
+}
+function hacerCierre(){
+  const hoy = new Date();
+  hoy.setHours(0,0,0,0);
+  const fin = new Date(); fin.setHours(23,59,59,999);
+  const ventas = state.ventas.filter(v=>v.estado!=='anulado' && new Date(v.fecha)>=hoy && new Date(v.fecha)<=fin);
+  const pagos  = state.ventas.filter(v=>v.pagado && v.pagadoFecha && new Date(v.pagadoFecha)>=hoy && new Date(v.pagadoFecha)<=fin);
+  const gastos = state.gastos.filter(g=>{ const f=new Date(g.fecha); return f>=hoy && f<=fin; });
+  const ing = ventas.reduce((a,v)=>a+v.total,0);
+  const pre = pagos.reduce((a,v)=>a+v.premioTotal,0);
+  const gto = gastos.reduce((a,g)=>a+g.monto,0);
+  const net = ing - pre - gto;
+  const cierre = {
+    id: 'C'+Date.now(),
+    fecha: new Date().toISOString(),
+    tickets: ventas.length,
+    ventas: ing,
+    premios: pre,
+    gastos: gto,
+    neto: net
+  };
+  state.cierres.push(cierre);
+  saveState();
+  toast('Cierre realizado — Neto RD$'+fmt(net),'success');
+  renderCierres();
+}
+function renderCierres(){
+  const t = document.getElementById('tabla-cierres');
+  const list = state.cierres.slice().sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  if (!list.length){ t.innerHTML = '<tr><td class="empty-row" colspan="7">No hay cierres registrados</td></tr>'; return; }
+  t.innerHTML = list.map(c=>`<tr>
+    <td>${new Date(c.fecha).toLocaleString('es-DO',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+    <td>${c.tickets}</td>
+    <td style="color:var(--green)">RD$${fmt(c.ventas)}</td>
+    <td style="color:var(--red)">RD$${fmt(c.premios)}</td>
+    <td style="color:var(--red)">RD$${fmt(c.gastos)}</td>
+    <td style="color:${c.neto>=0?'var(--gold)':'var(--red)'}"><b>RD$${fmt(c.neto)}</b></td>
+    <td><button class="btn btn-outline btn-sm" onclick="borrarCierre('${c.id}')">🗑️</button></td>
+  </tr>`).join('');
+}
+function borrarCierre(id){
+  if (!confirm('¿Eliminar este cierre?')) return;
+  state.cierres = state.cierres.filter(c=>c.id!==id);
+  saveState(); renderCierres();
+}
+
+// ── Reporte PDF y CSV ─────────────────────────────────────────────
+function imprimirReportePDF(){
+  const desde = document.getElementById('cb-desde').value;
+  const hasta = document.getElementById('cb-hasta').value;
+  const ini = new Date(desde+'T00:00:00');
+  const fin = new Date(hasta+'T23:59:59');
+  const ventas = state.ventas.filter(v=>{ if (v.estado==='anulado') return false; const f=new Date(v.fecha); return f>=ini && f<=fin; });
+  const pagos  = state.ventas.filter(v=>{ if (!v.pagado||!v.pagadoFecha) return false; const f=new Date(v.pagadoFecha); return f>=ini && f<=fin; });
+  const gastos = state.gastos.filter(g=>{ const f=new Date(g.fecha); return f>=ini && f<=fin; });
+  const ing = ventas.reduce((a,v)=>a+v.total,0);
+  const pre = pagos.reduce((a,v)=>a+v.premioTotal,0);
+  const gto = gastos.reduce((a,g)=>a+g.monto,0);
+  const net = ing - pre - gto;
+
+  const html = `<div class="pa-header">
+    <div><h1>${escapeHtml(state.local.nombre)}</h1><div style="font-size:10pt">${escapeHtml(state.local.direccion||'')} · ${escapeHtml(state.local.telefono||'')}</div></div>
+    <div class="meta"><b>Reporte contable</b><br>${desde} → ${hasta}<br>Emitido: ${new Date().toLocaleString('es-DO')}<br>Vendedor: ${escapeHtml(state.local.vendedor||'')}</div>
+  </div>
+  <div class="pa-totals">
+    <div class="box"><div class="l">Ingresos</div><div class="v">RD$${fmt(ing)}</div></div>
+    <div class="box"><div class="l">Premios pagados</div><div class="v">RD$${fmt(pre)}</div></div>
+    <div class="box"><div class="l">Gastos</div><div class="v">RD$${fmt(gto)}</div></div>
+    <div class="box"><div class="l">Ganancia neta</div><div class="v">RD$${fmt(net)}</div></div>
+  </div>
+  <h2>Tickets vendidos (${ventas.length})</h2>
+  <table><thead><tr><th>ID</th><th>Fecha/Hora</th><th>Cliente</th><th>Jugadas</th><th>Total</th><th>Premio</th><th>Pagado</th></tr></thead><tbody>
+  ${ventas.slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).map(v=>`<tr>
+    <td>${v.id}</td>
+    <td>${new Date(v.fecha).toLocaleString('es-DO')}</td>
+    <td>${escapeHtml(v.cliente||'—')}</td>
+    <td>${v.lines.length}</td>
+    <td>RD$${fmt(v.total)}</td>
+    <td>${v.premioTotal>0?'RD$'+fmt(v.premioTotal):'—'}</td>
+    <td>${v.pagado?'Sí':(v.premioTotal>0?'Pendiente':'—')}</td>
+  </tr>`).join('')}
+  </tbody></table>
+  <h2>Gastos (${gastos.length})</h2>
+  <table><thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Nota</th><th>Monto</th></tr></thead><tbody>
+  ${gastos.slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).map(g=>`<tr>
+    <td>${new Date(g.fecha).toLocaleString('es-DO')}</td>
+    <td>${escapeHtml(g.categoria)}</td>
+    <td>${escapeHtml(g.concepto)}</td>
+    <td>${escapeHtml(g.nota||'')}</td>
+    <td>RD$${fmt(g.monto)}</td>
+  </tr>`).join('')}
+  ${gastos.length?'':'<tr><td colspan="5" style="text-align:center;color:#666">Sin gastos en el rango</td></tr>'}
+  </tbody></table>`;
+  // 🔥 FIX: usar impresión nativa Android (PrintManager). Fallback: window.print()
+  enviarAPrintA4(html, 'Reporte_' + desde + '_' + hasta);
+}
+function exportarCSV(){
+  const desde = document.getElementById('cb-desde').value;
+  const hasta = document.getElementById('cb-hasta').value;
+  const ini = new Date(desde+'T00:00:00');
+  const fin = new Date(hasta+'T23:59:59');
+  const rows = [['Tipo','Fecha','ID','Concepto/Detalle','Categoría','Monto']];
+  state.ventas.forEach(v=>{
+    if (v.estado==='anulado') return;
+    const f = new Date(v.fecha); if (f<ini||f>fin) return;
+    rows.push(['Venta', f.toISOString(), v.id, 'Ticket '+v.lines.length+' jugadas'+(v.cliente?' — '+v.cliente:''), '', v.total.toFixed(2)]);
+    if (v.pagado && v.pagadoFecha){
+      const p = new Date(v.pagadoFecha); if (p>=ini&&p<=fin) rows.push(['Premio pagado', p.toISOString(), v.id, 'Pago de premio', '', (-v.premioTotal).toFixed(2)]);
+    }
+  });
+  state.gastos.forEach(g=>{
+    const f = new Date(g.fecha); if (f<ini||f>fin) return;
+    rows.push(['Gasto', f.toISOString(), g.id, g.concepto+(g.nota?' — '+g.nota:''), g.categoria, (-g.monto).toFixed(2)]);
+  });
+  const csv = rows.map(r=>r.map(c=>{
+    const s = String(c==null?'':c);
+    return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+  }).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `reporte_${desde}_${hasta}.csv`;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 300);
+  toast('CSV descargado','success');
+}
+
+// ═══════════════ CONFIG ═══════════════════════════════════════════
+function switchConfig(tab, el){
+  document.querySelectorAll('#screen-config > .tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('cfg-local').style.display        = tab==='local'?'':'none';
+  document.getElementById('cfg-loterias-tab').style.display = tab==='loterias'?'':'none';
+  document.getElementById('cfg-precios-tab').style.display  = tab==='precios'?'':'none';
+  document.getElementById('cfg-impresora-tab').style.display= tab==='impresora'?'':'none';
+  document.getElementById('cfg-seguridad-tab').style.display= tab==='seguridad'?'':'none';
+  document.getElementById('cfg-datos-tab').style.display    = tab==='datos'?'':'none';
+  if (tab==='impresora') loadImpresoraForm();
+}
+function loadLocalIntoForm(){
+  document.getElementById('cfg-nombre').value    = state.local.nombre||'';
+  document.getElementById('cfg-subtitulo').value = state.local.subtitulo||'';
+  document.getElementById('cfg-direccion').value = state.local.direccion||'';
+  document.getElementById('cfg-telefono').value  = state.local.telefono||'';
+  document.getElementById('cfg-emoji').value     = state.local.emoji||'';
+  document.getElementById('cfg-vendedor').value  = state.local.vendedor||'';
+  document.getElementById('cfg-mensaje').value   = state.local.mensaje||'';
+}
+function guardarLocal(){
+  state.local.nombre    = document.getElementById('cfg-nombre').value.trim() || 'Mi Banca';
+  state.local.subtitulo = document.getElementById('cfg-subtitulo').value.trim() || 'Punto de Venta Local';
+  state.local.direccion = document.getElementById('cfg-direccion').value.trim();
+  state.local.telefono  = document.getElementById('cfg-telefono').value.trim();
+  state.local.emoji     = document.getElementById('cfg-emoji').value.trim() || '🎰';
+  state.local.vendedor  = document.getElementById('cfg-vendedor').value.trim() || 'Vendedor';
+  state.local.mensaje   = document.getElementById('cfg-mensaje').value.trim() || '¡Gracias por su preferencia!';
+  saveState();
+  applyBrand();
+  toast('Información guardada','success');
+}
+function buildLoteriaConfig(){
+  const cont = document.getElementById('lot-config-list');
+  cont.innerHTML = '';
+  LOTERIAS_DEF.forEach(l=>{
+    const active = state.loteriasActivas.includes(l.id);
+    const row = document.createElement('div');
+    row.className = 'switch-row';
+    row.innerHTML = `
+      <div class="lbl">
+        <div class="t"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${l.color};margin-right:6px"></span>${l.name} <span class="badge badge-blue" style="margin-left:6px">${l.pais}</span></div>
+        <div class="s">Sorteos: ${l.sorteos.join(' · ')}</div>
+      </div>
+      <label class="switch"><input type="checkbox" ${active?'checked':''} onchange="toggleLoteria('${l.id}',this.checked)"><span class="slider"></span></label>`;
+    cont.appendChild(row);
+  });
+}
+function toggleLoteria(id, on){
+  if (on){ if (!state.loteriasActivas.includes(id)) state.loteriasActivas.push(id); }
+  else { state.loteriasActivas = state.loteriasActivas.filter(x=>x!==id); }
+  saveState();
+  buildLoterias();
+}
+function loadPreciosIntoForm(){
+  document.getElementById('mult-quiniela').value = state.multiplicadores.quiniela;
+  document.getElementById('mult-pale').value     = state.multiplicadores.pale;
+  document.getElementById('mult-tripleta').value = state.multiplicadores.tripleta;
+  document.getElementById('lim-quiniela').value  = state.limites.quiniela;
+  document.getElementById('lim-pale').value      = state.limites.pale;
+  document.getElementById('lim-tripleta').value  = state.limites.tripleta;
+}
+function guardarPrecios(){
+  state.multiplicadores.quiniela = parseFloat(document.getElementById('mult-quiniela').value)||0;
+  state.multiplicadores.pale     = parseFloat(document.getElementById('mult-pale').value)||0;
+  state.multiplicadores.tripleta = parseFloat(document.getElementById('mult-tripleta').value)||0;
+  state.limites.quiniela = parseFloat(document.getElementById('lim-quiniela').value)||0;
+  state.limites.pale     = parseFloat(document.getElementById('lim-pale').value)||0;
+  state.limites.tripleta = parseFloat(document.getElementById('lim-tripleta').value)||0;
+  recalcularTodosLosGanadores();
+  saveState();
+  toast('Precios y límites guardados','success');
+}
+function cambiarPin(){
+  const act = document.getElementById('pin-actual').value;
+  const n1  = document.getElementById('pin-nuevo').value;
+  const n2  = document.getElementById('pin-nuevo2').value;
+  if (act !== state.pin){ toast('PIN actual incorrecto','error'); return; }
+  if (!/^\d{4}$/.test(n1)){ toast('El nuevo PIN debe tener 4 dígitos','error'); return; }
+  if (n1 !== n2){ toast('Los nuevos PIN no coinciden','error'); return; }
+  state.pin = n1; saveState();
+  document.getElementById('pin-actual').value=''; document.getElementById('pin-nuevo').value=''; document.getElementById('pin-nuevo2').value='';
+  toast('PIN actualizado ✓','success');
+}
+function exportarBackup(){
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const ts = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  a.href = url; a.download = `mibanca_backup_${ts}.json`;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 300);
+  toast('Respaldo descargado','success');
+}
+function importarBackup(ev){
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if (!data.local || !Array.isArray(data.ventas)) throw new Error('Archivo inválido');
+      if (!confirm('Esto reemplazará TODOS los datos actuales. ¿Continuar?')) return;
+      state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULTS)), data);
+      saveState();
+      toast('Respaldo importado. Recargando…','success');
+      setTimeout(()=>location.reload(), 800);
+    }catch(err){
+      toast('Archivo no válido','error');
+    }
+  };
+  r.readAsText(f);
+}
+function borrarTodo(){
+  if (!confirm('⚠️ Esto BORRARÁ todos los datos: tickets, sorteos, gastos, cierres y configuración. ¿Estás seguro?')) return;
+  if (!confirm('Confirma una vez más: ¿BORRAR todo definitivamente?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  toast('Todos los datos fueron borrados','info');
+  setTimeout(()=>location.reload(), 800);
+}
+function updateStorageInfo(){
+  try{
+    const bytes = new Blob([localStorage.getItem(STORAGE_KEY)||'']).size;
+    document.getElementById('cfg-storage').textContent = (bytes/1024).toFixed(1) + ' KB usados';
+  }catch(e){}
+}
+
+// ── Init on load ──────────────────────────────────────────────────
+// ═══════════════ IMPRESIÓN (nativa Android + térmica BT) ══════════
+// El objeto window.AndroidPrinter es inyectado por MainActivity via addJavascriptInterface.
+// Si no está disponible (p.ej. abriendo el index.html en un navegador de escritorio),
+// se usa fallback a window.print().
+
+function hasNativePrinter(){
+  return typeof window.AndroidPrinter !== 'undefined' && window.AndroidPrinter !== null;
+}
+
+// ── PDF / A4 (via PrintManager nativo) ──
+function enviarAPrintA4(bodyHtml, jobName){
+  const area = document.getElementById('print-area');
+  if (area) area.innerHTML = bodyHtml;
+  if (hasNativePrinter() && typeof window.AndroidPrinter.printPdfA4 === 'function'){
+    try{
+      window.AndroidPrinter.printPdfA4(bodyHtml, jobName || 'MiBancaPOS');
+      toast('Abriendo diálogo de impresión…','info');
+      return;
+    }catch(e){
+      console.error('printPdfA4 native error', e);
+    }
+  }
+  // Fallback: navegador de escritorio o WebView antiguo
+  try{
+    setTimeout(()=>window.print(), 100);
+  }catch(e){
+    toast('Impresión no disponible en este dispositivo','error');
+  }
+}
+
+// ── Térmica Bluetooth ESC/POS ──
+function imprimirTermico(anchoMm){
+  if (!ventaActual){ toast('No hay ticket para imprimir','error'); return; }
+  if (!hasNativePrinter()){
+    toast('Impresión térmica solo disponible en la app Android','error');
+    return;
+  }
+  const ancho = (anchoMm==80 || anchoMm==='80') ? 80 : 58;
+  let mac = state.impresora && state.impresora.btAddress;
+  if (!mac){
+    if (!confirm('No has seleccionado una impresora Bluetooth.\n\n¿Ir a Configuración → Impresora ahora?')) return;
+    closeModal('modal-ticket');
+    closeModal('modal-detalle-ticket');
+    navTo('config');
+    setTimeout(()=>{ const b = document.querySelectorAll('#screen-config > .tabs .tab')[3]; if (b) b.click(); }, 50);
+    return;
+  }
+  const texto = construirTicketEscPos(ventaActual, ancho);
+  try{
+    window.AndroidPrinter.printThermal(texto, ancho, mac);
+    toast('Enviando a impresora '+ancho+' mm…','info');
+  }catch(e){
+    console.error('printThermal error', e);
+    toast('Error al enviar a la impresora','error');
+  }
+}
+
+// Construye el ticket con etiquetas ligeras que el bridge convierte a ESC/POS:
+//   <C>..</C>=centro  <B>..</B>=negrita  <BIG>..</BIG>=doble tamaño  <HR>=línea
+function construirTicketEscPos(v, ancho){
+  const cols = (ancho===80) ? 48 : 32;
+  const wtag = (ancho===80) ? '[W80]' : '[W58]';
+  const nombre    = (state.local.nombre||'Mi Banca');
+  const subt      = (state.local.subtitulo||'');
+  const dir       = (state.local.direccion||'');
+  const tel       = (state.local.telefono||'');
+  const vend      = (state.local.vendedor||'');
+  const msg       = (state.local.mensaje||'');
+  const fecha     = new Date(v.fecha);
+  const dStr      = fecha.toLocaleDateString('es-DO',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const hStr      = fecha.toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  function row(l, r){
+    l = String(l||''); r = String(r||'');
+    // recortar si excede
+    if (l.length + r.length + 1 > cols){
+      l = l.slice(0, Math.max(0, cols - r.length - 1));
+    }
+    const space = Math.max(1, cols - l.length - r.length);
+    return l + ' '.repeat(space) + r;
+  }
+  function wrap(txt){
+    const out = [];
+    txt = String(txt||'');
+    while (txt.length > cols){ out.push(txt.slice(0, cols)); txt = txt.slice(cols); }
+    if (txt.length) out.push(txt);
+    return out.join('\n');
+  }
+
+  let body = '';
+  body += wtag;
+  body += '<C><BIG>' + nombre + '</BIG></C>\n';
+  if (subt) body += '<C>' + subt + '</C>\n';
+  if (dir)  body += '<C>' + wrap(dir) + '</C>\n';
+  if (tel)  body += '<C>Tel: ' + tel + '</C>\n';
+  body += '<HR>';
+  body += '<B>' + row('Ticket:', v.id) + '</B>\n';
+  body += row('Fecha:', dStr) + '\n';
+  body += row('Hora:',  hStr) + '\n';
+  if (vend) body += row('Vendedor:', vend) + '\n';
+  if (v.cliente) body += 'Cliente: ' + wrap(v.cliente) + '\n';
+  body += '<HR>';
+
+  v.lines.forEach(l=>{
+    const nd = formatNumeroForDisplay(l.num, l.tipo);
+    const izq = nd + ' ' + l.tipo.toUpperCase().slice(0,3);
+    const der = 'RD$' + fmt(l.monto);
+    body += '<B>' + row(izq, der) + '</B>\n';
+    const mult = state.multiplicadores[l.tipo] || 0;
+    const premio = l.monto * mult;
+    const sub = '  ' + l.loteria + ' ' + l.sorteo;
+    const subR = 'paga ' + fmt(premio);
+    body += row(sub, subR) + '\n';
+  });
+
+  body += '<HR>';
+  body += '<B><BIG>' + row('TOTAL', 'RD$'+fmt(v.total)) + '</BIG></B>\n';
+  body += '<HR>';
+  if (msg) body += '<C>' + wrap(msg) + '</C>\n';
+  body += '<C>Valido para reclamar premios</C>\n';
+  body += '<C>dentro de los 90 dias</C>\n';
+  body += '\n';
+  return body;
+}
+
+// ── UI de configuración de impresora ──
+function loadImpresoraForm(){
+  const cfg = state.impresora || {};
+  document.getElementById('cfg-print-ancho').value = cfg.ancho || '58';
+  document.getElementById('cfg-print-auto').checked = !!cfg.autoImprimir;
+  refrescarImpresorasBT();
+}
+function refrescarImpresorasBT(){
+  const sel = document.getElementById('cfg-print-bt');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">— Ninguna —</option>';
+  if (!hasNativePrinter()){
+    const o = document.createElement('option');
+    o.value=''; o.textContent='(Solo disponible en la app Android)';
+    sel.appendChild(o);
+    return;
+  }
+  try{
+    const raw = window.AndroidPrinter.listPairedBluetooth();
+    const arr = JSON.parse(raw||'[]');
+    if (arr.length && arr[0].__needsPermission){
+      toast('Concede el permiso Bluetooth y pulsa Buscar de nuevo','info');
+      return;
+    }
+    if (arr.length && arr[0].__bluetoothOff){
+      toast('Enciende el Bluetooth y vuelve a intentar','error');
+      return;
+    }
+    const current = (state.impresora && state.impresora.btAddress) || '';
+    arr.forEach(d=>{
+      const o = document.createElement('option');
+      o.value = d.address;
+      o.textContent = (d.name || '(sin nombre)') + ' — ' + d.address;
+      if (d.address === current) o.selected = true;
+      sel.appendChild(o);
+    });
+    if (!arr.length){
+      const o = document.createElement('option');
+      o.value=''; o.textContent='(No hay dispositivos emparejados)';
+      sel.appendChild(o);
+    } else {
+      toast(arr.length+' dispositivo(s) encontrados','success');
+    }
+  }catch(e){
+    console.error('listPairedBluetooth', e);
+    toast('Error al listar impresoras','error');
+  }
+}
+function guardarConfigImpresora(){
+  const sel = document.getElementById('cfg-print-bt');
+  const opt = sel.options[sel.selectedIndex];
+  state.impresora = state.impresora || {};
+  state.impresora.ancho = document.getElementById('cfg-print-ancho').value || '58';
+  state.impresora.btAddress = sel.value || '';
+  state.impresora.btName = opt ? (opt.textContent.split(' — ')[0]||'') : '';
+  state.impresora.autoImprimir = document.getElementById('cfg-print-auto').checked;
+  saveState();
+  toast('Configuración de impresora guardada','success');
+}
+function probarImpresora(){
+  if (!hasNativePrinter()){ toast('Solo disponible en la app Android','error'); return; }
+  const sel = document.getElementById('cfg-print-bt');
+  const mac = sel.value;
+  if (!mac){ toast('Selecciona primero una impresora','error'); return; }
+  const ancho = parseInt(document.getElementById('cfg-print-ancho').value||'58',10);
+  const wtag = (ancho===80) ? '[W80]' : '[W58]';
+  const txt =
+    wtag +
+    '<C><BIG>' + (state.local.nombre||'Mi Banca') + '</BIG></C>\n' +
+    '<C>Prueba de impresion</C>\n' +
+    '<HR>' +
+    '<B>Ancho:</B> ' + ancho + ' mm\n' +
+    '<B>Fecha:</B> ' + new Date().toLocaleString('es-DO') + '\n' +
+    '<HR>' +
+    '<C>Si lees esto, la impresora</C>\n' +
+    '<C>funciona correctamente</C>\n\n';
+  try{
+    window.AndroidPrinter.printThermal(txt, ancho, mac);
+    toast('Prueba enviada','info');
+  }catch(e){
+    toast('Error: '+(e.message||e),'error');
+  }
+}
+
+// Eventos del bridge nativo (éxito/error de impresión)
+window.addEventListener('androidPrinter', (ev)=>{
+  const d = ev.detail || {};
+  if (d.event === 'onThermalOk')       toast(d.msg||'Impresión enviada','success');
+  else if (d.event === 'onThermalError') toast('Térmica: '+(d.msg||'error'),'error');
+  else if (d.event === 'onPrintStarted') toast('Enviado al servicio de impresión','success');
+  else if (d.event === 'onPrintError')   toast('PDF: '+(d.msg||'error'),'error');
+});
+
+// ── Init on load ──
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderPinDots();
+  // permitir Enter en teclado numérico físico
+  document.addEventListener('keydown', e=>{
+    if (document.getElementById('pin-screen').style.display === 'none') return;
+    if (e.key >= '0' && e.key <= '9') pinPress(e.key);
+    else if (e.key === 'Backspace') pinBack();
+    else if (e.key === 'Escape') pinClear();
+  });
+});
+</script>
+</body>
+</html>
